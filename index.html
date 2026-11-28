@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PassGuard — Password Security Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --white:       #ffffff;
+    --bg:          #f4f5f7;
+    --surface:     #ffffff;
+    --surface2:    #f8f9fb;
+    --border:      #e2e5ea;
+    --border2:     #d0d5dd;
+    --text:        #0f1117;
+    --text2:       #3d4452;
+    --muted:       #8892a2;
+    --accent:      #1a56db;
+    --accent-bg:   #eef2ff;
+    --weak:        #b91c1c;
+    --weak-bg:     #fef2f2;
+    --weak-bdr:    #fecaca;
+    --mod:         #92400e;
+    --mod-bg:      #fffbeb;
+    --mod-bdr:     #fde68a;
+    --strong:      #166534;
+    --strong-bg:   #f0fdf4;
+    --strong-bdr:  #bbf7d0;
+    --sans:        'IBM Plex Sans', sans-serif;
+    --mono:        'IBM Plex Mono', monospace;
+    --r:           6px;
+    --r-lg:        10px;
+    --shadow:      0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top nav ── */
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    height: 56px;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    animation: slideDown 0.35s ease both;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeItem {
+    from { opacity: 0; transform: translateX(-4px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .brand-icon svg { width: 15px; height: 15px; }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .brand-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+  }
+
+  .brand-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 4px 10px;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+
+  .status-pill.online  { color: var(--strong); background: var(--strong-bg); border-color: var(--strong-bdr); }
+  .status-pill.offline { color: var(--weak);   background: var(--weak-bg);   border-color: var(--weak-bdr); }
+
+  .s-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+
+  /* ── Layout ── */
+  .page {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    animation: fadeUp 0.4s 0.08s ease both;
+  }
+
+  /* ── Page heading ── */
+  .crumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .crumb-sep { color: var(--border2); }
+
+  .page-title {
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .page-desc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .card-head {
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-icon {
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    background: var(--accent-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .card-icon svg { width: 12px; height: 12px; stroke: var(--accent); }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .card-body { padding: 1.25rem; }
+
+  /* ── Error ── */
+  .err-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: var(--weak-bg);
+    border: 1px solid var(--weak-bdr);
+    border-radius: var(--r);
+    padding: 8px 12px;
+    font-size: 12.5px;
+    color: var(--weak);
+    margin-bottom: 1rem;
+  }
+  .err-bar.show { display: flex; }
+  .err-bar svg { flex-shrink: 0; }
+  .err-bar code {
+    font-family: var(--mono);
+    background: rgba(185,28,28,0.08);
+    border-radius: 3px;
+    padding: 1px 4px;
+    font-size: 11px;
+  }
+
+  /* ── Field ── */
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    margin-bottom: 6px;
+    letter-spacing: 0.01em;
+  }
+
+  .input-wrap {
+    position: relative;
+    margin-bottom: 1.25rem;
+  }
+
+  #pw {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--r);
+    padding: 9px 42px 9px 12px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    /* suppress browser-native password reveal button */
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  /* Chrome/Edge/Safari native reveal button */
+  #pw::-ms-reveal,
+  #pw::-ms-clear,
+  #pw::-webkit-credentials-auto-fill-button,
+  #pw::-webkit-textfield-decoration-container { display: none !important; }
+
+  /* Firefox */
+  #pw[type="password"] { -moz-appearance: none; }
+
+  #pw::placeholder {
+    font-family: var(--sans);
+    font-weight: 300;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+
+  #pw:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+  }
+
+  .eye-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.15s, background 0.15s;
+  }
+  .eye-btn:hover { color: var(--text2); background: var(--surface2); }
+  .eye-btn svg { width: 16px; height: 16px; }
+
+  /* ── Idle ── */
+  .idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 2rem 0 0.75rem;
+    transition: opacity 0.2s;
+  }
+
+  .idle-icon {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 2px;
+  }
+  .idle-icon svg { width: 18px; height: 18px; stroke: var(--muted); }
+  .idle-text { font-size: 13px; color: var(--muted); }
+
+  /* ── Results ── */
+  .results {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.22s, transform 0.22s;
+  }
+  .results.on { opacity: 1; transform: none; }
+
+  /* Verdict row */
+  .verdict-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 1rem;
+    margin-bottom: 0.875rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .verdict-left { display: flex; align-items: center; gap: 10px; }
+
+  .v-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  .v-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 3px 9px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+  }
+  .v-badge.weak     { color: var(--weak);   background: var(--weak-bg);   border-color: var(--weak-bdr); }
+  .v-badge.medium { color: var(--mod);    background: var(--mod-bg);    border-color: var(--mod-bdr); }
+  .v-badge.strong   { color: var(--strong); background: var(--strong-bg); border-color: var(--strong-bdr); }
+
+  .v-score {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .v-score b { color: var(--text); font-weight: 600; }
+
+  /* Progress */
+  .prog-wrap { margin-bottom: 1.25rem; }
+
+  .prog-track {
+    height: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1), background 0.3s;
+  }
+  .prog-fill.weak     { background: var(--weak); }
+  .prog-fill.medium { background: var(--mod); }
+  .prog-fill.strong   { background: var(--strong); }
+
+  .prog-ticks {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+  .prog-ticks span {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Stats grid */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+    background: var(--border);
+    gap: 1px;
+    margin-bottom: 1rem;
+  }
+
+  .sc {
+    background: var(--surface);
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    transition: background 0.15s;
+  }
+  .sc:hover { background: var(--surface2); }
+
+  .sv {
+    font-family: var(--mono);
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--muted);
+    line-height: 1;
+    margin-bottom: 5px;
+    transition: color 0.2s;
+  }
+  .sc.on .sv { color: var(--accent); }
+
+  .sk {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  /* ML row */
+  .ml-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 7px 12px;
+    margin-bottom: 1rem;
+  }
+
+  .ml-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .ml-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    background: var(--accent-bg);
+    border: 1px solid rgba(26,86,219,0.15);
+    border-radius: 4px;
+    padding: 2px 6px;
+    text-transform: uppercase;
+  }
+
+  .ml-val {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* Tips */
+  .tips-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 6px;
+  }
+
+  .tips-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  .tips-ct {
+    font-size: 10px;
+    font-weight: 600;
+    font-family: var(--mono);
+    background: var(--border);
+    color: var(--muted);
+    border-radius: 99px;
+    padding: 1px 7px;
+  }
+
+  .tip-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+
+  .tip-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    color: var(--text2);
+    padding: 7px 10px;
+    background: var(--weak-bg);
+    border: 1px solid var(--weak-bdr);
+    border-radius: var(--r);
+    animation: fadeItem 0.2s ease both;
+  }
+
+  .tip-dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--weak);
+    flex-shrink: 0;
+  }
+
+  .ok-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--strong);
+    padding: 7px 10px;
+    background: var(--strong-bg);
+    border: 1px solid var(--strong-bdr);
+    border-radius: var(--r);
+  }
+  .ok-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--strong); flex-shrink: 0; }
+
+  /* ── Info strip ── */
+  .info-strip {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr 1px 1fr;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .info-cell { padding: 0.9rem 1.25rem; }
+
+  .info-div { background: var(--border); }
+
+  .info-lbl {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 3px;
+  }
+
+  .info-val {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+  }
+
+  .info-val code {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    color: var(--accent);
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 1rem 1.5rem;
+    font-size: 11.5px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    background: var(--white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+
+  .ft-sep { color: var(--border2); }
+
+  /* ── Responsive ── */
+  @media (max-width: 540px) {
+    .stats       { grid-template-columns: repeat(2, 1fr); }
+    .info-strip  { grid-template-columns: 1fr; }
+    .info-div    { display: none; }
+    .topbar      { padding: 0 1rem; }
+    .brand-sub   { display: none; }
+    .brand-sep   { display: none; }
+    .page        { padding: 1.5rem 1rem 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top nav -->
+<nav class="topbar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="11" width="18" height="11" rx="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <span class="brand-name">PassGuard</span>
+    <div class="brand-sep"></div>
+    <span class="brand-sub">Security Analyzer</span>
+  </div>
+  <div class="status-pill" id="status-pill">
+    <div class="s-dot"></div>
+    <span id="s-text">Connecting…</span>
+  </div>
+</nav>
+
+<!-- Main -->
+<main class="page">
+<div class="container">
+
+  <!-- Heading -->
+  <div>
+    <div class="crumb">
+      <span>Tools</span>
+      <span class="crumb-sep">›</span>
+      <span>Password Analyzer</span>
+    </div>
+    <h1 class="page-title">Password Strength Analysis</h1>
+    <p class="page-desc">ML-powered evaluation using a Decision Tree Classifier trained on the Kaggle password dataset (669,640 records).</p>
+  </div>
+
+  <!-- Input card -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </div>
+      <span class="card-title">Analyze Password</span>
+    </div>
+    <div class="card-body">
+
+      <!-- Error -->
+      <div class="err-bar" id="err-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        Cannot reach prediction server — make sure <code>server.py</code> is running on port&nbsp;8000.
+      </div>
+
+      <!-- Input -->
+      <label class="field-label" for="pw">Password</label>
+      <div class="input-wrap">
+        <input type="password" id="pw" placeholder="Enter a password to analyze…" autocomplete="new-password" spellcheck="false">
+        <button class="eye-btn" id="eye-btn" title="Toggle visibility">
+          <svg id="eye-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Idle -->
+      <div class="idle" id="idle">
+        <div class="idle-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <p class="idle-text">Enter a password above to begin analysis</p>
+      </div>
+
+      <!-- Results -->
+      <div class="results" id="results">
+
+        <div class="verdict-row">
+          <div class="verdict-left">
+            <span class="v-label">Result</span>
+            <span class="v-badge" id="v-badge">—</span>
+          </div>
+          <span class="v-score">Score: <b id="v-score">—</b>/100</span>
+        </div>
+
+        <div class="prog-wrap">
+          <div class="prog-track">
+            <div class="prog-fill" id="prog-fill"></div>
+          </div>
+          <div class="prog-ticks">
+            <span>Weak</span><span>Medium</span><span>Strong</span>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="sc" id="sc-len">
+            <div class="sv" id="sv-len">—</div>
+            <div class="sk">Length</div>
+          </div>
+          <div class="sc" id="sc-up">
+            <div class="sv" id="sv-up">—</div>
+            <div class="sk">Uppercase</div>
+          </div>
+          <div class="sc" id="sc-num">
+            <div class="sv" id="sv-num">—</div>
+            <div class="sk">Numeric</div>
+          </div>
+          <div class="sc" id="sc-sym">
+            <div class="sv" id="sv-sym">—</div>
+            <div class="sk">Symbols</div>
+          </div>
+        </div>
+
+        <div class="ml-row">
+          <div class="ml-left">
+            <span class="ml-tag">ML</span>
+            Decision Tree predicted class (0 Weak · 1 Medium · 2 Strong)
+          </div>
+          <span class="ml-val" id="ml-val">—</span>
+        </div>
+
+        <div>
+          <div class="tips-head">
+            <span class="tips-lbl">Recommendations</span>
+            <span class="tips-ct" id="tips-ct">0</span>
+          </div>
+          <ul class="tip-list" id="tip-list"></ul>
+        </div>
+
+      </div><!-- /results -->
+    </div><!-- /card-body -->
+  </div><!-- /card -->
+
+  <!-- Info strip -->
+  <div class="info-strip">
+    <div class="info-cell">
+      <div class="info-lbl">Model</div>
+      <div class="info-val">Decision Tree Classifier</div>
+    </div>
+    <div class="info-div"></div>
+    <div class="info-cell">
+      <div class="info-lbl">Training data</div>
+      <div class="info-val">669,640 records</div>
+    </div>
+    <div class="info-div"></div>
+    <div class="info-cell">
+      <div class="info-lbl">Privacy</div>
+      <div class="info-val">100% local — <code>localhost</code></div>
+    </div>
+  </div>
+
+</div>
+</main>
+
+<footer>
+  <span>PassGuard</span>
+  <span class="ft-sep">·</span>
+  <span>All analysis is performed locally on your machine</span>
+  <span class="ft-sep">·</span>
+  <span>No data leaves localhost</span>
+</footer>
+
+<script>
+  const API = 'http://localhost:8000';
+
+  const pwInput  = document.getElementById('pw');
+  const eyeBtn   = document.getElementById('eye-btn');
+  const eyeSvg   = document.getElementById('eye-svg');
+  const idleEl   = document.getElementById('idle');
+  const resultsEl= document.getElementById('results');
+  const errBar   = document.getElementById('err-bar');
+  const sPill    = document.getElementById('status-pill');
+  const sText    = document.getElementById('s-text');
+
+  const vBadge   = document.getElementById('v-badge');
+  const vScore   = document.getElementById('v-score');
+  const progFill = document.getElementById('prog-fill');
+  const mlVal    = document.getElementById('ml-val');
+  const tipList  = document.getElementById('tip-list');
+  const tipsCt   = document.getElementById('tips-ct');
+
+  function $s(id, val) { document.getElementById(id).textContent = val; }
+  function $c(id, cls, on) { document.getElementById(id).classList.toggle(cls, on); }
+
+  // ── Health check ─────────────────────────────────────────────────────────────
+  async function ping() {
+    try {
+      const r = await fetch(`${API}/health`, { signal: AbortSignal.timeout(2000) });
+      if (r.ok) {
+        sPill.className = 'status-pill online';
+        sText.textContent = 'Server online';
+        errBar.classList.remove('show');
+        return true;
+      }
+    } catch (_) {}
+    sPill.className = 'status-pill offline';
+    sText.textContent = 'Server offline';
+    // Never show the red error banner from a background ping —
+    // only show it when the user has actually typed something and the fetch fails.
+    return false;
+  }
+
+  ping();
+  setInterval(ping, 8000);
+
+  // ── Eye toggle ────────────────────────────────────────────────────────────────
+  let visible = false;
+  eyeBtn.addEventListener('click', () => {
+    visible = !visible;
+    pwInput.type = visible ? 'text' : 'password';
+    eyeSvg.innerHTML = visible
+      ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`
+      : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  });
+
+  // ── Input ─────────────────────────────────────────────────────────────────────
+  let timer = null;
+  pwInput.addEventListener('input', () => {
+    const pwd = pwInput.value;
+    if (!pwd) { reset(); return; }
+    clearTimeout(timer);
+    timer = setTimeout(() => analyze(pwd), 200);
+  });
+
+  function reset() {
+    idleEl.style.opacity = '1';
+    resultsEl.classList.remove('on');
+    progFill.style.width = '0%';
+    errBar.classList.remove('show');
+  }
+
+  async function analyze(pwd) {
+  try {
+    const r = await fetch(
+      `${API}/predict`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          password: pwd
+        }),
+        signal: AbortSignal.timeout(3000)
+      }
+    );
+
+    if (!r.ok) throw new Error();
+
+    render(await r.json());
+
+    errBar.classList.remove('show');
+
+  } catch (_) {
+
+    errBar.classList.add('show');
+
+    sPill.className = 'status-pill offline';
+
+    sText.textContent = 'Server offline';
+
+  }
+}
+
+  function render(d) {
+    idleEl.style.opacity = '0';
+    resultsEl.classList.add('on');
+
+    const lbl = d.label.toLowerCase();
+    const s   = d.stats;
+
+    vBadge.textContent = d.label;
+    vBadge.className   = `v-badge ${lbl}`;
+    vScore.textContent = d.score;
+
+    progFill.className   = `prog-fill ${lbl}`;
+    progFill.style.width = `${d.score}%`;
+
+    setStat('sv-len', 'sc-len', s.length,    s.length    > 0);
+    setStat('sv-up',  'sc-up',  s.uppercase, s.uppercase > 0);
+    setStat('sv-num', 'sc-num', s.numeric,   s.numeric   > 0);
+    setStat('sv-sym', 'sc-sym', s.special,   s.special   > 0);
+
+    mlVal.textContent = d.model_score;
+
+    tipList.innerHTML = '';
+    if (d.tips && d.tips.length > 0) {
+      tipsCt.textContent = d.tips.length;
+      d.tips.forEach((t, i) => {
+        const li = document.createElement('li');
+        li.className = 'tip-item';
+        li.style.animationDelay = `${i * 35}ms`;
+        li.innerHTML = `<div class="tip-dot"></div>`;
+        li.appendChild(document.createTextNode(t));
+        tipList.appendChild(li);
+      });
+    } else {
+      tipsCt.textContent = '0';
+      const li = document.createElement('li');
+      li.className = 'ok-item';
+      li.innerHTML = `<div class="ok-dot"></div>No issues detected — this password meets all criteria`;
+      tipList.appendChild(li);
+    }
+  }
+
+  function setStat(valId, cellId, val, active) {
+    $s(valId, val);
+    $c(cellId, 'on', active);
+  }
+</script>
+</body>
+</html>
